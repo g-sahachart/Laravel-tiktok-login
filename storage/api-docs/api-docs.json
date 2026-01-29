@@ -1,0 +1,275 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "TikTok Login API",
+        "description": "API for TikTok OAuth 2.0 login with Laravel Sanctum authentication",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8000",
+            "description": "Local development"
+        }
+    ],
+    "paths": {
+        "/api/tiktok/auth-url": {
+            "get": {
+                "tags": [
+                    "TikTok Auth"
+                ],
+                "summary": "Get TikTok Authorization URL",
+                "description": "Generate a TikTok OAuth 2.0 authorization URL with PKCE. The code_verifier is stored server-side in cache, keyed by state.",
+                "operationId": "f87a4d34521d02e5606364fa537fd762",
+                "responses": {
+                    "200": {
+                        "description": "Authorization URL generated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "auth_url": {
+                                            "type": "string",
+                                            "example": "https://www.tiktok.com/v2/auth/authorize/?client_key=...&code_challenge=...&code_challenge_method=S256"
+                                        },
+                                        "state": {
+                                            "type": "string",
+                                            "example": "DaYQGjrKcPMBPQX7odMk56EON1r42lZRN5RWJ6p6"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/tiktok/callback": {
+            "get": {
+                "tags": [
+                    "TikTok Auth"
+                ],
+                "summary": "TikTok OAuth Callback",
+                "description": "TikTok redirects here with code and state. Exchanges code for token, fetches user info, and returns a Sanctum API token.",
+                "operationId": "ae6ffd9d07e95d4c4cd2d50c8d66928a",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "description": "Authorization code from TikTok",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "description": "State parameter for PKCE code_verifier lookup",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Login successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "token": {
+                                            "description": "Sanctum Bearer token",
+                                            "type": "string",
+                                            "example": "1|abc123def456..."
+                                        },
+                                        "user": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or expired state",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Invalid or expired state parameter."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "500": {
+                        "description": "TikTok API error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "TikTok token exchange failed: ..."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/user": {
+            "get": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Get Authenticated User",
+                "description": "Retrieve the currently authenticated user profile.",
+                "operationId": "9cd1cee912e0176094a7ec83cc9b432f",
+                "responses": {
+                    "200": {
+                        "description": "User profile retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/User"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "User": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "open_id": {
+                        "type": "string",
+                        "example": "afd97af1-2345-6789-abcd-ef0123456789"
+                    },
+                    "username": {
+                        "type": "string",
+                        "example": "example_user",
+                        "nullable": true
+                    },
+                    "display_name": {
+                        "type": "string",
+                        "example": "Example User",
+                        "nullable": true
+                    },
+                    "avatar_url": {
+                        "type": "string",
+                        "example": "https://p16-sign-sg.tiktokcdn.com/...",
+                        "nullable": true
+                    },
+                    "avatar_large_url": {
+                        "type": "string",
+                        "example": "https://p16-sign-sg.tiktokcdn.com/...",
+                        "nullable": true
+                    },
+                    "follower_count": {
+                        "type": "integer",
+                        "example": 1500
+                    },
+                    "following_count": {
+                        "type": "integer",
+                        "example": 200
+                    },
+                    "likes_count": {
+                        "type": "integer",
+                        "example": 50000
+                    },
+                    "video_count": {
+                        "type": "integer",
+                        "example": 45
+                    },
+                    "bio_description": {
+                        "type": "string",
+                        "example": "Hello world!",
+                        "nullable": true
+                    },
+                    "profile_deep_link": {
+                        "type": "string",
+                        "example": "https://www.tiktok.com/@example_user",
+                        "nullable": true
+                    },
+                    "tiktok_token_expires_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-01-30T05:37:34.000000Z",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-01-29T05:37:34.000000Z"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-01-29T05:37:34.000000Z"
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Enter the Sanctum token obtained from POST /api/tiktok/callback",
+                "bearerFormat": "Sanctum Token",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "TikTok Auth",
+            "description": "TikTok Auth"
+        },
+        {
+            "name": "User",
+            "description": "User"
+        }
+    ]
+}
